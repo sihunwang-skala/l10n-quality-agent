@@ -60,7 +60,7 @@ def card(ko_h, en_h, ko_p, en_p):
 PORTFOLIO = "--portfolio" in sys.argv
 LOGO_HREF = "../" if PORTFOLIO else "#top"
 BACK_LINK = (
-    '<a href="../#projects" style="display:block;font-size:12px;opacity:.6;margin:-6px 0 10px">&larr; Portfolio</a>' if PORTFOLIO else ""
+    '<a href="../#projects" style="display:block;font-size:12px;margin:-6px 0 10px">&larr; Portfolio</a>' if PORTFOLIO else ""
 )
 NAV = [
     ("context", "01 Context", "01 배경"),
@@ -328,7 +328,7 @@ def build_arch_svg():
         cx = x + w // 2 + 11
         out.append(_svg_text(cx, round(top + 30), tk, te, 32, 700, "#151515"))
         for i, (sk, se) in enumerate(subs):
-            out.append(_svg_text(cx, round(top + 30 + 18 + (i + 1) * 32), sk, se, 25, 400, "#555"))
+            out.append(_svg_text(cx, round(top + 30 + 18 + (i + 1) * 32), sk, se, 25, 400, "#222"))
     arrows = [
         "M320 235 H350 V195 H380", "M800 195 H840 V215 H880", "M880 290 H840 V395 H800",
         "M590 280 V310", "M590 480 V510", "M590 680 V710", "M800 795 H840 V500 H880",
@@ -589,6 +589,17 @@ html.deck .ind li.on{opacity:1;font-weight:700}
 .fan{height:480px;max-width:600px}
 .fc{width:400px;margin:-160px 0 0 -200px;transform:translateX(calc((var(--i) - 1) * var(--p,1) * 70px)) translateY(calc((var(--i) - 1) * var(--p,1) * 18px)) rotate(calc((var(--i) - 1) * var(--p,1) * 5deg))}
 .fc img{aspect-ratio:16/11}
+/* NO FADED TEXT: secondary text uses the same dark ink as the body */
+:root{--mute:#1f1f1f}
+html[data-theme=dark]{--mute:#ececf0}
+.ind li{color:var(--ink)!important;opacity:1!important;font-weight:500}
+.ind li.on{font-weight:700}
+.hmw .w{color:var(--ink)!important;filter:none!important;opacity:0}
+.hmw em .w{color:var(--ac)!important}
+.hmw .w.on{opacity:1}
+.t0,.t1,.t3,.cp,.ph-lb,.cap,.cap2,.note,.method,.q,.lq-r,.lq-s p,.lead,.card p,.meta .k,.hl2,.ml,.mf,.hf,.fl{color:var(--ink)!important;opacity:1!important}
+.ph-tabs button:not(.on),.lq-n:not(.on),.tb{color:var(--ink)!important;opacity:1!important}
+.lq-n:not(.on) i{color:var(--ink)!important}
 /* hero screenshots: wide browser window below the text, so the web app is readable */
 .hero-grid{grid-template-columns:minmax(0,1fr)!important}
 .ph-wrap{max-width:1040px;width:100%;margin:28px auto 0}
@@ -650,6 +661,16 @@ html[data-theme=dark] mark.kw{background:linear-gradient(transparent 52%,rgba(25
 .lq-n.on{border-color:var(--ac);background:var(--soft)}.lq-n.on i{background:var(--ac);color:var(--bg)}
 .lq-n.ok i{background:#d9f0e2;color:#1f6b45}html[data-theme=dark] .lq-n.ok i{background:#16352a;color:#8fd6b0}
 .lq-n.ok.on i{background:#2e8b57;color:#fff}
+/* map buttons: same pill style as the tabs on the reference (health) page */
+.lq-map{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 18px}
+.lq-n{font:600 13.5px/1 "Noto Sans KR",sans-serif!important;padding:10px 16px;border:1px solid var(--line);border-radius:99px;background:transparent;color:var(--mute);gap:8px;align-items:center}
+.lq-n:hover{color:var(--ink);border-color:var(--ink)}
+.lq-n i{width:20px;height:20px;font:700 11px/1 "Noto Sans KR",sans-serif!important;background:var(--soft);color:var(--mute)}
+.lq-n.on{background:#2f3061;border-color:#2f3061;color:#fff}
+.lq-n.on i{background:rgba(255,255,255,.22);color:#fff;transform:none}
+html[data-theme=dark] .lq-n.on{background:#c9c5ff;border-color:#c9c5ff;color:#15152a}
+html[data-theme=dark] .lq-n.on i{background:rgba(21,21,42,.16);color:#15152a}
+.lq-n.ok:not(.on) i{background:#d9f0e2;color:#1f6b45}
 .lq-panel{border:1px solid var(--line);border-radius:18px;background:var(--soft);padding:26px 30px;min-height:300px}
 .lq-d{display:none}.lq-d.on{display:block;animation:lqin .45s ease}
 @keyframes lqin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
