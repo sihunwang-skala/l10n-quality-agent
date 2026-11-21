@@ -277,6 +277,71 @@ approach = f"""<section class="cs fig2s" id="approach"><div class="col">{T("div"
 <div class="lq rv">{T("p", "<i>↓</i> 번호나 버튼을 눌러 각 지점을 확인하세요", "<i>↓</i> Click a step to see what happens there", "lq-hint")}<div class="lq-map" id="lqmap">{map_btns}</div><div class="lq-panel">{map_panels}</div>
 {T("p", "<b>Figure 1.</b> 코드 상수와 실제 실행 기록에서 정리한 <span class='hl'>사람 개입 지점 7가지와 정상 통과</span>.", "<b>Figure 1.</b> <span class='hl'>Seven human-handoff points plus the pass path</span>, taken from the code constants and real run records.", "cap2")}</div></div></section>"""
 
+
+# ---------------------------------------------------------------- architecture diagram (inline SVG, same look as the health-agent figure)
+def _svg_text(x, y, ko, e, size, weight, fill):
+    return (f'<text x="{x}" y="{y}" text-anchor="middle" font-size="{size}" font-weight="{weight}" fill="{fill}" '
+            f'data-en="{html.escape(e, quote=True)}">{html.escape(ko)}</text>')
+
+
+def build_arch_svg():
+    boxes = [
+        (20, 120, 300, 250, "#e9a23b", ("입력 · 컨텍스트", "Input · context"),
+         [("원문", "Source"), ("목표 언어·국가", "Target language"), ("보호 용어 · TM", "Protected terms · TM"), ("용어집 · DNE", "Glossary · DNE")]),
+        (380, 110, 420, 170, "#3b6fd0", ("번역 체인", "Translate chain"),
+         [("Prompt → ChatOllama(Qwen)", "Prompt → ChatOllama (Qwen)"), ("→ 번역문", "→ translation")]),
+        (380, 310, 420, 170, "#3b6fd0", ("MQM 평가 체인", "MQM evaluation chain"),
+         [("Prompt → ChatOllama(Qwen)", "Prompt → ChatOllama (Qwen)"), ("→ MQMResult 구조화 출력", "→ structured MQMResult")]),
+        (380, 510, 420, 170, "#3b6fd0", ("Planner 체인", "Planner chain"),
+         [("Prompt → ChatOllama(Qwen)", "Prompt → ChatOllama (Qwen)"), ("→ AgentPlan: 도구 1개 + 이유", "→ AgentPlan: one tool + reason")]),
+        (380, 710, 420, 170, "#3b6fd0", ("수정 체인 ×6", "Revision chains ×6"),
+         [("accuracy · terminology", "accuracy · terminology"), ("spelling · grammar", "spelling · grammar"), ("style · fluency", "style · fluency")]),
+        (880, 140, 360, 200, "#c0392b", ("QualityWorkflow", "QualityWorkflow"),
+         [("QwenAgent 전략 선택", "QwenAgent strategy"), ("시도 상한 · Rollback", "Attempt caps · Rollback")]),
+        (880, 400, 360, 200, "#c0392b", ("validation.py", "validation.py"),
+         [("숫자·단위·보호 용어", "Numbers · units · terms"), ("메타 주석 · 후보 검사", "Meta-comments · status")]),
+        (880, 660, 360, 200, "#c0392b", ("채택 조건", "Acceptance rule"),
+         [("Python 검사 통과", "Python checks pass"), ("+ MQM 오류 감소", "+ MQM errors shrink")]),
+        (1320, 250, 300, 260, "#7a5fb0", ("사람 검토 · 승인", "Human review"),
+         [("승인 · 거부", "Approve · reject"), ("직접 수정", "Edit manually"), ("AI 재수정", "AI re-revise"), ("human_review", "human_review")]),
+        (1320, 600, 300, 210, "#2a9d9d", ("RunRecord JSON", "RunRecord JSON"),
+         [("번역 결과 CSV", "Result CSV"), ("versions · attempts", "versions · attempts"), ("agent_decisions", "agent_decisions")]),
+    ]
+    heads = [
+        (20, 300, "입력 · 컨텍스트", "Input · context", "#fbe9c9"),
+        (380, 420, "LangChain 체인", "LangChain chains", "#d9e4f8"),
+        (880, 360, "Python 제어 · 검증", "Python control · validation", "#f5d4cf"),
+        (1320, 300, "사람 검토 · 저장", "Human review · store", "#e4dcf0"),
+    ]
+    out = ['<svg viewBox="0 0 1640 920" role="img" aria-label="LangChain chains and Python control architecture" '
+           'style="display:block;width:100%;min-width:760px;height:auto;font-family:\'Noto Sans KR\',Inter,sans-serif">',
+           '<defs><marker id="arc" markerWidth="8" markerHeight="8" refX="6.5" refY="4" orient="auto-start-reverse">'
+           '<path d="M0 0 L8 4 L0 8 z" fill="#111"/></marker></defs>']
+    for x, w, ko, e, fill in heads:
+        out.append(f'<rect x="{x}" y="24" width="{w}" height="50" rx="25" fill="{fill}"/>')
+        out.append(_svg_text(x + w // 2, 58, ko, e, 26, 700, "#151515"))
+    for x, y, w, h, accent, (tk, te), subs in boxes:
+        out.append(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="22" fill="#fff" stroke="#111" stroke-width="3"/>')
+        out.append(f'<rect x="{x}" y="{y}" width="22" height="{h}" rx="10" fill="{accent}"/>')
+        block = 40 + len(subs) * 34
+        top = y + (h - block) / 2
+        cx = x + w // 2 + 11
+        out.append(_svg_text(cx, round(top + 30), tk, te, 32, 700, "#151515"))
+        for i, (sk, se) in enumerate(subs):
+            out.append(_svg_text(cx, round(top + 30 + 18 + (i + 1) * 32), sk, se, 25, 400, "#555"))
+    arrows = [
+        "M320 235 H350 V195 H380", "M800 195 H840 V215 H880", "M880 290 H840 V395 H800",
+        "M590 280 V310", "M590 480 V510", "M590 680 V710", "M800 795 H840 V500 H880",
+        "M1060 340 V400", "M1040 600 V660", "M1080 660 V600", "M1240 760 H1280 V380 H1320", "M1470 510 V600",
+    ]
+    for d in arrows:
+        out.append(f'<path d="{d}" stroke="#111" stroke-width="4" fill="none" marker-end="url(#arc)"/>')
+    out.append("</svg>")
+    return "".join(out)
+
+
+ARCH_SVG = build_arch_svg()
+
 # ---------------------------------------------------------------- 07 architecture
 team = (
     '<div class="team rv" aria-label="Workflow and its components"><span class="tnode sup" style="--i:0">QualityWorkflow</span><span class="tline"></span><div class="tagents">'
@@ -287,7 +352,7 @@ architecture = f"""<section class="cs" id="architecture"><div class="col">{T("di
 {T("h2", "<span class='mk'>Agent는 고르고</span>, <span class='mk'>코드가 정합니다</span>", "<span class='mk'>The Agent chooses</span>, <span class='mk'>code decides</span>", "rv")}
 {team}
 {T("p", "<code>agent.py</code>의 Planner는 다음에 사용할 도구 한 개와 선택 이유만 반환합니다. Tool-calling Agent가 아닌 Planner Chain으로 구현했습니다. 후보 번역을 채택할지는 <code>validation.py</code>와 MQM 재평가가 정하고, 모델과 통신하는 곳은 <code>chains.py</code>뿐입니다. 이 구조를 통해 <b>실행 단계와 처리 중단 사유</b>를 구조화된 필드에 기록할 수 있습니다.", "The planner in <code>agent.py</code> returns just a tool name and a reason (a planner chain, not a tool-calling agent). Whether to accept a candidate is decided by <code>validation.py</code> and MQM re-evaluation, and <code>chains.py</code> is the only place that talks to the model. This separation allows the system to record the <b>stage and reason</b> for each stop as structured fields.", "lead rv")}
-<div class="rv"><div class="fig"><div class="imgbox"><img src="img/architecture.png" alt="LangChain chains and Python control architecture" style="display:block;width:100%;min-width:760px"></div>
+<div class="rv"><div class="fig"><div class="imgbox">{ARCH_SVG}</div>
 {T("p", "<b>Figure 2.</b> 모델 호출은 <span class='hl'>LangChain 체인(LCEL)</span>, 실행 순서·채택 여부·검증은 <span class='hl'>Python 코드</span>.", "<b>Figure 2.</b> Model calls via <span class='hl'>LangChain chains (LCEL)</span>; order, acceptance and validation in <span class='hl'>Python code</span>.", "cap")}</div></div>
 <h3 class="grp rv" data-en="What every run records: where and why it got stuck">실행마다 남는 기록: 어디서, 왜 막혔는가</h3>
 <div class="cards rv">
@@ -517,9 +582,13 @@ html.deck .ind li.on{opacity:1;font-weight:700}
 /* invite a click: unvisited map buttons keep a gentle nudge and the hint stays visible */
 .lq-n:not(.seen){animation:lqNudge 2.4s ease-in-out infinite}
 .lq-n.seen{animation:none}
-@keyframes lqNudge{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+@keyframes lqNudge{0%,55%,100%{transform:translateY(0) scale(1)}25%{transform:translateY(-9px) scale(1.04)}40%{transform:translateY(0) scale(1)}47%{transform:translateY(-3px) scale(1.01)}}
 .lq-hint{display:flex;align-items:center;gap:8px;font:700 14px/1.4 "Noto Sans KR",sans-serif;color:var(--ac);margin:4px 0 12px}
 .lq-hint i{font-style:normal;display:inline-block;animation:lqNudge 1.6s ease-in-out infinite}
+/* decision scene: larger screenshots in the fan */
+.fan{height:480px;max-width:600px}
+.fc{width:400px;margin:-160px 0 0 -200px;transform:translateX(calc((var(--i) - 1) * var(--p,1) * 70px)) translateY(calc((var(--i) - 1) * var(--p,1) * 18px)) rotate(calc((var(--i) - 1) * var(--p,1) * 5deg))}
+.fc img{aspect-ratio:16/11}
 /* hero screenshots: wide browser window below the text, so the web app is readable */
 .hero-grid{grid-template-columns:minmax(0,1fr)!important}
 .ph-wrap{max-width:1040px;width:100%;margin:28px auto 0}
@@ -609,94 +678,6 @@ html[data-theme=dark] .lq-s.agent .lq-k{background:#1d2f47;color:#a6c7ef}html[da
 head = head.replace("</head>", override + "</head>") if "</head>" in head else head + override + "</head>"
 scripts = (HERE / "template/scripts_noautoplay.html").read_text(encoding="utf-8")
 custom_js = """<script>
-/* slide deck: one section per screen, navigated by buttons, dots, keys, swipe and the sidebar */
-(function(){
-  var root=document.documentElement;
-  root.classList.add("deck");
-  var slides=[].slice.call(document.querySelectorAll("header.hero, main > section"));
-  var bar=document.createElement("nav");
-  bar.className="deck-bar";
-  bar.innerHTML='<button type="button" class="dk-prev" aria-label="이전 화면">&larr;</button><div class="dk-mid"><span class="dk-count"></span><div class="dk-dots"></div></div><button type="button" class="dk-next" aria-label="다음 화면">&rarr;</button>';
-  document.body.appendChild(bar);
-  var dots=bar.querySelector(".dk-dots"), count=bar.querySelector(".dk-count");
-  var prev=bar.querySelector(".dk-prev"), next=bar.querySelector(".dk-next");
-  slides.forEach(function(_,i){var d=document.createElement("button");d.type="button";d.className="dk-dot";d.setAttribute("aria-label","화면 "+(i+1));d.addEventListener("click",function(){show(i)});dots.appendChild(d)});
-  var fill=document.querySelector("[data-fill]");
-  if(fill){
-    fill.removeAttribute("data-fill");
-    if(!fill.querySelector(".w")){
-      (function go(n){[].slice.call(n.childNodes).forEach(function(c){
-        if(c.nodeType===3){var f=document.createDocumentFragment();c.textContent.split(/(\s+)/).forEach(function(t){if(!t)return;if(/^\s+$/.test(t)){f.appendChild(document.createTextNode(t))}else{var sp=document.createElement("span");sp.className="w";sp.textContent=t;f.appendChild(sp)}});c.parentNode.replaceChild(f,c)}
-        else if(c.nodeType===1){go(c)}
-      })})(fill);
-    }
-  }
-  var cur=0;
-  function play(i){
-    var box=slides[i]&&slides[i].querySelector(".hmw");
-    if(!box) return;
-    var ws=box.querySelectorAll(".w");
-    ws.forEach(function(w){w.classList.remove("on")});
-    ws.forEach(function(w,k){setTimeout(function(){w.classList.add("on")},200+k*110)});
-  }
-  function show(i,push){
-    cur=Math.max(0,Math.min(slides.length-1,i));
-    window.scrollTo(0,0); root.scrollTop=0; document.body.scrollTop=0;
-    slides.forEach(function(s,k){s.classList.toggle("on",k===cur);if(k===cur)s.scrollTop=0});
-    [].forEach.call(dots.children,function(d,k){d.classList.toggle("on",k===cur)});
-    count.textContent=(cur+1)+" / "+slides.length;
-    prev.disabled=cur===0; next.disabled=cur===slides.length-1;
-    if(push!==false&&slides[cur].id){try{history.replaceState(null,"","#"+slides[cur].id)}catch(e){}}
-    beatState[cur]=0; paintBeats(cur);
-    play(cur);
-  }
-  prev.addEventListener("click",function(){show(cur-1)});
-  next.addEventListener("click",function(){show(cur+1)});
-  document.addEventListener("click",function(e){
-    var a=e.target.closest&&e.target.closest('a[href^="#"]'); if(!a) return;
-    var id=a.getAttribute("href").slice(1);
-    var i=slides.findIndex(function(s){return s.id===id}); if(i<0) return;
-    e.preventDefault(); show(i);
-  },true);
-  window.addEventListener("keydown",function(e){
-    if(e.target.closest&&e.target.closest("input,textarea,select")) return;
-    var k=e.key;
-    if(k==="ArrowRight"||k==="PageDown"||k===" "){e.preventDefault();e.stopPropagation();show(cur+1)}
-    else if(k==="ArrowLeft"||k==="PageUp"){e.preventDefault();e.stopPropagation();show(cur-1)}
-    else if(k==="Home"){e.stopPropagation();show(0)}
-    else if(k==="End"){e.stopPropagation();show(slides.length-1)}
-  },true);
-  var sx=null;
-  window.addEventListener("touchstart",function(e){sx=e.touches[0].clientX},{passive:true});
-  window.addEventListener("touchend",function(e){if(sx===null)return;var dx=e.changedTouches[0].clientX-sx;sx=null;if(Math.abs(dx)>50){show(dx<0?cur+1:cur-1)}},{passive:true});
-  /* cards inside a slide step one at a time (with the left list), then the slide advances */
-  slides.forEach(function(sl){sl.querySelectorAll("[data-beat]").forEach(function(e){e.removeAttribute("data-beat")})});
-  var beatState=slides.map(function(){return 0});
-  function beatsOf(i){ if(slides[i].querySelector(".tilebeats")) return []; return [].slice.call(slides[i].querySelectorAll(".beats .beat")) }
-  function paintBeats(i){
-    var beats=beatsOf(i), inds=slides[i].querySelector(".tilebeats")?[]:[].slice.call(slides[i].querySelectorAll(".ind li"));
-    var k=beatState[i];
-    beats.forEach(function(b,j){b.classList.toggle("on",j===k)});
-    inds.forEach(function(l,j){l.classList.toggle("on",j===k)});
-  }
-  /* auto-advance: a card step every 3.5s, a full screen every 7s; any manual move restarts the timer */
-  var timer=null, reduce=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  function stepOf(){ var n=beatsOf(cur).length; return n>1 && beatState[cur]<n-1 }
-  function arm(){
-    if(reduce) return; clearTimeout(timer);
-    timer=setTimeout(function(){
-      if(stepOf()){ beatState[cur]++; paintBeats(cur); arm(); }
-      else { show(cur+1>=slides.length?0:cur+1) }
-    }, 3000);
-  }
-  ["mousemove","mousedown","keydown","wheel","touchstart","scroll"].forEach(function(ev){
-    window.addEventListener(ev,function(){ arm() },{passive:true,capture:true});
-  });
-  var _show=show; show=function(i,push){ _show(i,push); arm(); };
-  arm();
-  var h=location.hash.slice(1), start=slides.findIndex(function(s){return s.id===h});
-  show(start<0?0:start,false);
-})();
 /* keep the page from drifting sideways (it caused the cut-off text on some screens) */
 (function(){addEventListener("scroll",function(){if(scrollX){scrollTo(0,scrollY)}},{passive:true});})();
 /* handoff map + case tabs: all text is already in the DOM (with data-en), so the language switch keeps working */
